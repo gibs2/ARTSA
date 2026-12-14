@@ -1,9 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import type { ScanReport, Severity } from "@/lib/scanner";
+import { quickScan, type ScanReport } from "@/lib/scanner";
+import { listProjects, getAnonKey, projectUrlFor, type ManagedProject } from "@/lib/connect";
 import ReportView from "./report-view";
-import type { ManagedProject } from "@/lib/connect";
+
+const CORS_HINT =
+  "Your browser could not reach the Supabase API (this can happen due to browser security restrictions). Use the Quick scan tab with your Project URL + anon key instead — it always works.";
+
+function isNetworkError(err: unknown): boolean {
+  return err instanceof TypeError;
+}
 
 export default function ConnectPanel() {
   const [token, setToken] = useState("");
@@ -18,16 +25,11 @@ export default function ConnectPanel() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/connect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Could not connect.");
-      setProjects(data.projects as ManagedProject[]);
+      // Runs in your browser: the token goes directly from your browser to
+      // api.supabase.com and never touches our server.
+      setProjects(await listProjects(token.trim()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect.");
+      setError(isNetworkError(err) ? CORS_HINT : err instanceof Error ? err.message : "Could not connect.");
     } finally {
       setLoading(false);
     }
@@ -37,30 +39,17 @@ export default function ConnectPanel() {
     setScanningRef(ref);
     setError(null);
     try {
-      const res = await fetch("/api/connect/scan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: token.trim(), ref }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "Scan failed.");
-      setReport(data as ScanReport);
+      const anonKey = await getAnonKey(token.trim(), ref);
+      setReport(await quickScan(projectUrlFor(ref), anonKey));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Scan failed.");
+      setError(isNetworkError(err) ? CORS_HINT : err instanceof Error ? err.message : "Scan failed.");
     } finally {
       setScanningRef(null);
     }
   };
 
   if (report) {
-    return (
-      <ReportView
-        report={report}
-        onReset={() => {
-          setReport(null);
-        }}
-      />
-    );
+    return <ReportView report={report} onReset={() => setReport(null)} />;
   }
 
   if (!projects) {
@@ -73,14 +62,14 @@ export default function ConnectPanel() {
             required
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="sbp_...  (in this demo, type: demo-token)"
+            placeholder="sbp_..."
             autoComplete="off"
             className="mt-2 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm outline-none focus:border-emerald-500"
           />
           <p className="mt-1.5 text-xs text-zinc-500 leading-relaxed">
             Create one at <span className="text-zinc-400">supabase.com/dashboard/account/tokens</span> →
-            &quot;Generate new token&quot;. We use it to list your projects and read their public keys —
-            it is kept in memory for this request only and never stored or logged.
+            &quot;Generate new token&quot;. <strong className="text-zinc-400">100% private:</strong> the token
+            goes directly from your browser to Supabase — it never touches our server.
             <br />
             <strong className="text-zinc-400">Only connect projects you own or are authorized to test.</strong>
           </p>
@@ -164,11 +153,8 @@ export default function ConnectPanel() {
       </div>
 
       <p className="mt-8 text-center text-xs text-zinc-600">
-        Read-only scan. Your token and keys are used in-memory per request and never stored.
+        Read-only scan, running entirely in your browser. Tokens and keys are never sent to us.
       </p>
     </div>
   );
 }
-
-// Re-export for convenience in the page
-export type { Severity };

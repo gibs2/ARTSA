@@ -84,7 +84,7 @@ export default function Home() {
         <div className="max-w-3xl">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Read-only scans · Your keys are never stored
+            Read-only scans · Runs in your browser · Keys never leave your device
           </p>
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Your Supabase project is leaking data

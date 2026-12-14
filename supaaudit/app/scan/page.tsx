@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { ScanReport } from "@/lib/scanner";
+import { quickScan, type ScanReport } from "@/lib/scanner";
 import ReportView from "./report-view";
 import ConnectPanel from "./connect-panel";
 
@@ -40,6 +40,14 @@ export default function ScanPage() {
     setLoading(true);
     setError(null);
     try {
+      if (mode === "quick") {
+        // Runs entirely in the browser against the user's own project —
+        // credentials never leave the page.
+        const report = await quickScan(projectUrl.trim(), anonKey.trim());
+        setReport(report);
+        return;
+      }
+      // Deep scan needs raw Postgres access — runs server-side.
       const res = await fetch("/api/scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

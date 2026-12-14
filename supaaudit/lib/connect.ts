@@ -1,12 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// Supabase Management API client ("easy connect").
-// Access tokens are used in-memory per request and never stored or logged.
-//
-// Demo/test hooks (used only by scripts/mock-management.mjs):
-//   SUPABASE_API_BASE       override https://api.supabase.com
-//   SUPABASE_URL_OVERRIDE   template like http://127.0.0.1:54321/{ref}
+// Supabase Management API client ("easy connect"). Browser-safe: runs entirely
+// in the user's browser — their access token is sent directly from their browser
+// to api.supabase.com and never touches our server.
 
-const API_BASE = process.env.SUPABASE_API_BASE ?? "https://api.supabase.com";
+const API_BASE = "https://api.supabase.com";
 
 export interface ManagedProject {
   ref: string;
@@ -16,10 +13,7 @@ export interface ManagedProject {
 }
 
 export function projectUrlFor(ref: string): string {
-  const tpl = process.env.SUPABASE_URL_OVERRIDE;
-  return tpl
-    ? tpl.replace("{ref}", encodeURIComponent(ref))
-    : `https://${ref}.supabase.co`;
+  return `https://${ref}.supabase.co`;
 }
 
 async function mgmtGet(token: string, path: string): Promise<{ status: number; json: any }> {
@@ -51,7 +45,9 @@ export async function listProjects(token: string): Promise<ManagedProject[]> {
     );
   }
   if (r.status !== 200 || !Array.isArray(r.json)) {
-    throw new Error("Could not list projects from the Supabase API. Try again in a moment.");
+    throw new Error(
+      "Could not reach the Supabase API from your browser. Use the Quick scan tab with your Project URL + anon key instead — it always works."
+    );
   }
   return r.json.map((p: any) => ({
     ref: String(p.ref ?? ""),
@@ -68,7 +64,9 @@ export async function getAnonKey(token: string, ref: string): Promise<string> {
     throw new Error("Supabase rejected that access token (401). Check the token and try again.");
   }
   if (r.status !== 200 || !Array.isArray(r.json)) {
-    throw new Error("Could not read this project's API keys from the Supabase API.");
+    throw new Error(
+      "Could not read this project's API keys from your browser. Use the Quick scan tab with your Project URL + anon key instead — it always works."
+    );
   }
   const keys = r.json as Array<{ name?: string; api_key?: string }>;
   const usable = keys.filter((k) => k.api_key);
@@ -83,7 +81,7 @@ export async function getAnonKey(token: string, ref: string): Promise<string> {
     );
   if (!pick?.api_key) {
     throw new Error(
-      "Could not resolve the public anon key for this project via the API. Use the manual Quick scan with the project URL + anon key instead."
+      "Could not resolve the public anon key for this project. Use the manual Quick scan with the project URL + anon key instead."
     );
   }
   return pick.api_key;
