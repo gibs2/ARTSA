@@ -43,15 +43,28 @@ npm run dev        # http://localhost:3000
 Returns a `ScanReport` JSON: score (0–100), grade A–F, stats, and findings with
 severity (`critical|high|medium|low|info`), explanation and `fix` SQL snippet.
 
+## Deploy to Vercel (production)
+
+1. Go to **vercel.com/new** → *Import Git Repository* → pick this repo
+2. In *Configure Project* set **Root Directory = `supaaudit`** (the app lives in this subfolder — this is the only critical setting). Framework preset auto-detects Next.js.
+3. Click **Deploy**. Done — every push to the production branch redeploys automatically.
+
+No environment variables are required. The free Hobby plan is fine for testing; switch to
+Pro (~$20/mo) before charging customers (Hobby is non-commercial).
+
+## Going to market
+
+- **Everything is free during the launch beta** (scans, PDF + markdown exports). Flip on
+  monetization by connecting a merchant account that pays out to Uganda — **Paddle** or
+  **Whop** both work (Paddle pays via wire/Payoneer, $100 minimum) — and wiring the
+  $49 full-report checkout. Until then the pricing page shows an honest beta badge.
+- **Done-for-you audits ($500+)** are sold manually (DM / WhatsApp / email) and invoiced
+  via Flutterwave or Payoneer — no checkout needed to start earning.
+
 ## Roadmap
 
-- [ ] PDF export of reports
-- [ ] Paddle / Whop checkout for the $49 full report
+- [x] PDF export of reports
+- [ ] Paddle / Whop checkout for the $49 full report (needs merchant account)
 - [ ] Official "Connect with Supabase" OAuth button (requires Supabase OAuth app registration)
 - [ ] Scan history (opt-in)
 - [ ] CI mode: fail a GitHub Action build when score drops below a threshold
-
-## Deploy
-
-Deployable to Vercel as a standard Next.js app (the `/api/scan` route runs on the Node.js
-runtime; `pg` is bundled). No environment variables required.

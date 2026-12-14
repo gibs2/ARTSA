@@ -1,0 +1,155 @@
+import type { ScanReport, Severity } from "./scanner";
+
+// Professional PDF report (client-side, jsPDF). Runs in the browser only.
+
+const SEV_COLOR: Record<Severity, [number, number, number]> = {
+  critical: [225, 29, 72],
+  high: [234, 88, 12],
+  medium: [202, 138, 4],
+  low: [2, 132, 199],
+  info: [113, 113, 122],
+};
+
+function gradeColor(score: number): [number, number, number] {
+  return score >= 90
+    ? [5, 150, 105]
+    : score >= 75
+      ? [101, 163, 13]
+      : score >= 60
+        ? [202, 138, 4]
+        : score >= 40
+          ? [234, 88, 12]
+          : [220, 38, 38];
+}
+
+export async function downloadPdf(report: ScanReport): Promise<void> {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const M = 48;
+  const CW = W - M * 2;
+  let y = 0;
+
+  const pageBreak = (needed: number) => {
+    if (y + needed > H - 64) {
+      doc.addPage();
+      y = 64;
+    }
+  };
+
+  // ---------- Header ----------
+  doc.setFillColor(16, 24, 32);
+  doc.rect(0, 0, W, 110, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(20);
+  doc.text("SupaAudit Security Report", M, 46);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.setTextColor(174, 187, 199);
+  doc.text(
+    `${report.project}   ·   ${report.mode} scan   ·   ${new Date(report.generatedAt).toLocaleString()}`,
+    M,
+    68
+  );
+  doc.text(`Findings: ${report.findings.length}   ·   Scan duration: ${(report.durationMs / 1000).toFixed(1)}s`, M, 84);
+  y = 138;
+
+  // ---------- Score card ----------
+  const gc = gradeColor(report.score);
+  doc.setFillColor(246, 248, 250);
+  doc.roundedRect(M, y, CW, 78, 10, 10, "F");
+  doc.setFillColor(...gc);
+  doc.roundedRect(M + 16, y + 13, 96, 52, 8, 8, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(26);
+  doc.text(`${report.score}`, M + 64, y + 47, { align: "center" });
+  doc.setFontSize(11);
+  doc.text(`grade ${report.grade}`, M + 64, y + 60, { align: "center" });
+  doc.setTextColor(32, 40, 48);
+  doc.setFontSize(11);
+  const verdict =
+    report.score >= 90
+      ? "Looks solid. Keep re-scanning after every schema change."
+      : report.score >= 75
+        ? "A few gaps to close - see the findings below."
+        : "This project is exposed. Start with the critical findings.";
+  doc.text(doc.splitTextToSize(verdict, CW - 150), M + 132, y + 34);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8.5);
+  doc.setTextColor(110, 120, 130);
+  const statLine = Object.entries(report.stats)
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("   ·   ");
+  doc.text(doc.splitTextToSize(statLine, CW - 150), M + 132, y + 56);
+  y += 78 + 28;
+
+  // ---------- Findings ----------
+  doc.setTextColor(32, 40, 48);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("Findings", M, y);
+  y += 18;
+
+  for (const f of report.findings) {
+    const c = SEV_COLOR[f.severity];
+    const detailLines = doc.splitTextToSize(f.detail, CW - 26) as string[];
+    const fixLines = f.fix ? (doc.splitTextToSize(f.fix, CW - 40) as string[]) : [];
+    const blockH = 30 + detailLines.length * 11.2 + (fixLines.length ? fixLines.length * 9.8 + 30 : 0) + 14;
+    pageBreak(Math.min(blockH, 220));
+
+    // severity chip + title
+    doc.setFillColor(...c);
+    const chipW = doc.getTextWidth(f.severity.toUpperCase()) + 16;
+    doc.roundedRect(M, y - 9, chipW, 15, 3, 3, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(7.5);
+    doc.text(f.severity.toUpperCase(), M + 8, y + 1.5);
+    doc.setTextColor(32, 40, 48);
+    doc.setFontSize(11);
+    const titleLines = doc.splitTextToSize(f.title, CW - chipW - 12) as string[];
+    doc.text(titleLines, M + chipW + 10, y + 1.5);
+    y += Math.max(16, titleLines.length * 12);
+
+    // detail
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(9);
+    doc.setTextColor(82, 92, 102);
+    doc.text(detailLines, M + 13, y);
+    y += detailLines.length * 11.2 + 6;
+
+    // fix box
+    if (f.fix) {
+      const boxH = fixLines.length * 9.8 + 18;
+      pageBreak(boxH + 8);
+      doc.setFillColor(240, 244, 240);
+      doc.roundedRect(M + 13, y - 4, CW - 26, boxH, 5, 5, "F");
+      doc.setFont("courier", "normal");
+      doc.setFontSize(7.8);
+      doc.setTextColor(22, 101, 52);
+      doc.text(fixLines, M + 23, y + 8);
+      y += boxH + 6;
+      doc.setFont("helvetica", "normal");
+    }
+    y += 12;
+    // separator
+    doc.setDrawColor(232, 236, 240);
+    doc.line(M, y - 6, W - M, y - 6);
+  }
+
+  // ---------- Footers on every page ----------
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.setTextColor(150, 158, 166);
+    doc.text("Generated by SupaAudit - read-only scans. Credentials are never stored.", M, H - 30);
+    doc.text(`Page ${i} / ${pages}`, W - M, H - 30, { align: "right" });
+  }
+
+  doc.save(`supaaudit-report-${report.project}.pdf`);
+}
