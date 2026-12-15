@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { quickScan, deepScan, type ScanReport } from "@/lib/scanner";
+import { quickScan, type ScanReport } from "@/lib/scanner";
+import { deepScan } from "@/lib/deep-scan";
 
 export const maxDuration = 60;
 

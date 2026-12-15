@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import type { ScanReport, Severity } from "@/lib/scanner";
 import { reportToMarkdown } from "@/lib/report-md";
+import { downloadPdf } from "@/lib/report-pdf";
 
 const SEV_STYLE: Record<Severity, { badge: string; border: string; dot: string }> = {
   critical: { badge: "bg-rose-500/20 text-rose-400", border: "border-rose-500/30", dot: "bg-rose-400" },
@@ -64,6 +65,7 @@ function CopyFix({ text }: { text: string }) {
 
 export default function ReportView({ report, onReset }: { report: ScanReport; onReset: () => void }) {
   const [filter, setFilter] = useState<Severity | "all">("all");
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
@@ -97,12 +99,26 @@ export default function ReportView({ report, onReset }: { report: ScanReport; on
             {(report.durationMs / 1000).toFixed(1)}s
           </p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             onClick={download}
             className="rounded-lg border border-zinc-700 px-4 py-2 text-sm font-medium text-zinc-200 hover:border-zinc-500"
           >
-            Download report.md
+            Download .md
+          </button>
+          <button
+            onClick={async () => {
+              setPdfBusy(true);
+              try {
+                await downloadPdf(report);
+              } finally {
+                setPdfBusy(false);
+              }
+            }}
+            disabled={pdfBusy}
+            className="rounded-lg border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+          >
+            {pdfBusy ? "Generating PDF…" : "Download PDF"}
           </button>
           <button
             onClick={onReset}

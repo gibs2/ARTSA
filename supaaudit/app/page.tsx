@@ -84,7 +84,7 @@ export default function Home() {
         <div className="max-w-3xl">
           <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Read-only scans · Your keys are never stored
+            Read-only scans · Runs in your browser · Keys never leave your device
           </p>
           <h1 className="text-4xl sm:text-6xl font-bold tracking-tight leading-[1.05]">
             Your Supabase project is leaking data
@@ -161,7 +161,12 @@ create policy "owners can read"
       <section id="pricing" className="border-t border-zinc-800">
         <div className="mx-auto max-w-6xl px-6 py-16">
           <h2 className="text-3xl font-bold tracking-tight">Simple pricing</h2>
-          <p className="mt-3 text-zinc-400">Scan for free. Pay only when you want the full picture.</p>
+          <p className="mt-3 text-zinc-400">
+            Scan for free. Pay only when you want the full picture.{" "}
+            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400">
+              🎉 Launch beta — everything free while we onboard our first users
+            </span>
+          </p>
           <div className="mt-10 grid gap-6 md:grid-cols-3">
             {pricing.map((p) => (
               <div
@@ -199,11 +204,63 @@ create policy "owners can read"
         </div>
       </section>
 
+      {/* FAQ */}
+      <section id="faq" className="border-t border-zinc-800 bg-zinc-900/30">
+        <div className="mx-auto max-w-3xl px-6 py-16">
+          <h2 className="text-3xl font-bold tracking-tight">Frequently asked questions</h2>
+          <div className="mt-10 space-y-8">
+            {[
+              {
+                q: "Is the scan safe? Will it change anything in my project?",
+                a: "Completely safe. Every request the scanner makes is read-only — it never inserts, updates or deletes anything. It behaves exactly like a curious stranger with your public key, which is precisely what it is testing.",
+              },
+              {
+                q: "Do you see, store or log my credentials?",
+                a: "No — and we designed it so we couldn't even if we wanted to. The quick scan and Connect mode run entirely inside your browser: your keys and tokens travel directly from your browser to your own Supabase project and never touch our server. Deep-scan connection strings are used in memory for that one request and never stored.",
+              },
+              {
+                q: "What is RLS and why do projects leak without it?",
+                a: "Row Level Security is Postgres-level protection that decides which rows each user may see. Supabase ships a public anon key in every visitor's browser — if RLS is disabled (or a policy says using (true)), anyone with that public key can read your tables. Most leaks come from AI-generated apps that skip RLS entirely.",
+              },
+              {
+                q: "What does the score mean?",
+                a: "Every project starts at 100. Proven findings subtract points by severity: critical −18, high −10, medium −5, low −2. The letter grade maps A (90+) to F (below 40). We only score what we can prove — a real returned row, a real listed file — never guesses.",
+              },
+              {
+                q: "Quick scan vs deep scan — which do I need?",
+                a: "Quick scan answers 'what can the internet read from my project right now?' in seconds. Deep scan connects to the database itself and audits the catalog: every table's RLS status, every policy, views and functions that can bypass RLS, realtime exposure. Run quick first; run deep when you want certainty.",
+              },
+            ].map((f) => (
+              <div key={f.q}>
+                <h3 className="font-semibold text-zinc-100">{f.q}</h3>
+                <p className="mt-2 text-zinc-400 leading-relaxed">{f.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="border-t border-zinc-800">
-        <div className="mx-auto max-w-6xl px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-zinc-500">
-          <p>© 2026 SupaAudit — read-only security scans for Supabase.</p>
-          <p>Credentials are used in-memory per scan and never stored.</p>
+        <div className="mx-auto max-w-6xl px-6 py-10">
+          <div className="flex flex-wrap items-center justify-between gap-6">
+            <div className="flex items-center gap-2">
+              <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500 text-zinc-950 text-sm font-bold">
+                S
+              </span>
+              <span className="font-semibold tracking-tight">SupaAudit</span>
+            </div>
+            <nav className="flex flex-wrap gap-6 text-sm text-zinc-400">
+              <a href="#how" className="hover:text-zinc-100">How it works</a>
+              <a href="#pricing" className="hover:text-zinc-100">Pricing</a>
+              <a href="#faq" className="hover:text-zinc-100">FAQ</a>
+              <a href="/scan" className="hover:text-zinc-100">Run a scan</a>
+            </nav>
+          </div>
+          <div className="mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-t border-zinc-800 pt-6 text-xs text-zinc-600">
+            <p>© 2026 SupaAudit — read-only security scans for Supabase. Credentials never leave your device.</p>
+            <p>Independent tool. Not affiliated with or endorsed by Supabase, Inc.</p>
+          </div>
         </div>
       </footer>
     </main>
